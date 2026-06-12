@@ -1,0 +1,115 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{cite}
+
+\begin{document}
+
+\title{Deep Learning-Based Urban Growth and Land Use/Land Cover Change Detection of Lucknow City Using High-Resolution Satellite Imagery and Semantic Segmentation}
+
+\author{
+\IEEEauthorblockN{Author Name}
+\IEEEauthorblockA{Department / Institution\\
+Lucknow, Uttar Pradesh, India\\
+email@example.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Rapid urbanization in Lucknow, Uttar Pradesh, has intensified the need for accurate, repeatable, and spatially explicit land use and land cover monitoring. This study proposes LUCKNOW-URBAN-AI, a deep learning and GIS framework for segmenting buildings, roads, water bodies, vegetation, and bare land from high-resolution RGB satellite imagery. The proposed system uses SegFormer-B5 as the primary semantic segmentation model and compares its performance with U-Net, DeepLabV3+, and Mask2Former. Multi-temporal segmentation outputs are converted into urban expansion maps, vegetation loss maps, water shrinkage indicators, road growth statistics, development hotspot maps, transition matrices, and hectare-level land-use statistics. The framework evaluates pixel accuracy, precision, recall, F1 score, IoU, and mean IoU. The expected target performance is mIoU greater than 85\% and F1 score greater than 90\%, subject to high-quality expert annotation and spatially independent validation. The proposed workflow demonstrates how transformer-based semantic segmentation can extend traditional GIS-based urban growth studies by enabling automated, reproducible, and fine-grained monitoring for smart city planning.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Semantic segmentation, SegFormer, urban growth, LULC change detection, Lucknow, GIS, remote sensing, deep learning.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Urban expansion modifies land surface composition, hydrological behavior, vegetation cover, transport connectivity, and environmental quality. Lucknow has experienced rapid built-up development driven by population growth, infrastructure expansion, and peri-urban transformation. Traditional GIS-based urban studies often depend on manual digitization, spectral indices, or rule-based classification. Kumar and Rathore demonstrated the value of high-resolution satellite imagery, topographic maps, GIS overlay, and GPS-supported ground truth for urban spatial growth and land transformation analysis in Aligarh, Uttar Pradesh \cite{kumar2016aligarh}. Such approaches are useful but can struggle with complex urban textures, mixed pixels, shadows, narrow roads, and visually similar bare soil and built-up surfaces.
+
+This research develops an automated deep learning system for LULC segmentation and multi-temporal change analysis of Lucknow using high-resolution RGB satellite imagery. The core objective is to produce class-specific maps for buildings, roads, water bodies, vegetation, and bare land, and to transform these outputs into urban growth and planning indicators.
+
+\section{Literature Review}
+Convolutional neural networks such as U-Net have been widely used for biomedical and remote sensing segmentation because encoder-decoder skip connections preserve spatial detail. DeepLabV3+ improves semantic segmentation using atrous spatial pyramid pooling and encoder-decoder refinement. Transformer-based models such as SegFormer introduce hierarchical attention and efficient multi-scale feature extraction, making them suitable for complex urban scenes. Mask2Former further unifies semantic, instance, and panoptic segmentation through masked attention.
+
+In urban remote sensing, deep learning methods have outperformed traditional maximum likelihood classification, object-based image analysis, and threshold-based index methods when sufficient annotated data are available. The Aligarh study by Kumar and Rathore is especially relevant to the present research because it used multi-date IKONOS data, compared built-up expansion in hectares, and documented land transformation from non-urban categories toward urban built-up classes \cite{kumar2016aligarh}. However, many urban growth studies still stop at classification maps and do not fully integrate AI-based semantic segmentation, GIS-ready outputs, transition matrices, hectare statistics, growth-rate graphs, and planning-oriented hotspot maps. LUCKNOW-URBAN-AI addresses this gap by joining semantic segmentation, temporal change detection, and GIS analysis in one reproducible framework.
+
+\section{Methodology}
+The proposed workflow contains five stages: data preparation, annotation, model training, inference, and GIS-based change analysis.
+
+\subsection{Data Preparation}
+Cloud-free high-resolution RGB satellite images are collected for multiple dates over Lucknow. Images are orthorectified, coregistered, clipped to the study area, and tiled into 512 $\times$ 512 patches. If source data are GeoTIFFs, tile geotransforms are retained for later GIS export.
+
+\subsection{Annotation}
+Each tile is annotated using six labels: background, building, road, water body, vegetation, and bare land. Masks are stored as single-channel rasters whose pixel values correspond to class IDs. Expert review is recommended for ambiguous regions such as shadows, construction areas, mixed vegetation and bare soil, and narrow road segments.
+
+\subsection{Semantic Segmentation}
+SegFormer-B5 is used as the main model because it captures local and long-range urban context through hierarchical transformer features. U-Net, DeepLabV3+, and Mask2Former are used for comparative experiments. The model predicts a dense class label for each pixel:
+
+\begin{equation}
+\hat{Y} = \arg\max_{c \in C} f_{\theta}(X)_c
+\end{equation}
+
+where $X$ is the RGB image tile, $C$ is the set of six classes, and $f_{\theta}$ is the trained segmentation network.
+
+\subsection{Metrics}
+The evaluation uses pixel accuracy, precision, recall, F1 score, IoU, and mIoU. For class $c$:
+
+\begin{equation}
+IoU_c = \frac{TP_c}{TP_c + FP_c + FN_c}
+\end{equation}
+
+\begin{equation}
+F1_c = \frac{2P_cR_c}{P_c + R_c}
+\end{equation}
+
+\begin{equation}
+mIoU = \frac{1}{|C|}\sum_{c=1}^{|C|} IoU_c
+\end{equation}
+
+\subsection{GIS Area Estimation}
+Class area is computed from predicted masks using:
+
+\begin{equation}
+Area_{ha,c} = \frac{N_c \times A_{pixel}}{10000}
+\end{equation}
+
+where $N_c$ is the number of pixels assigned to class $c$ and $A_{pixel}$ is the ground area represented by one pixel in square meters.
+
+Following the hectare-based accounting used in the supplied GIS study \cite{kumar2016aligarh}, the framework also reports percentage area, net class change, annual growth rate, and percentage change between dates:
+
+\begin{equation}
+AnnualGrowth_c = \frac{Area_{t2,c} - Area_{t1,c}}{Year_{t2} - Year_{t1}}
+\end{equation}
+
+\subsection{Change Detection}
+Two date-specific masks are compared to identify new built-up areas, vegetation loss, water shrinkage, road growth, and bare-land conversion. Transition matrices summarize class-to-class changes, and grid-based hotspot mapping identifies areas with concentrated development.
+
+\section{Experimental Setup}
+Experiments are implemented in PyTorch. SegFormer-B5 uses pretrained weights from the ADE20K checkpoint and is fine-tuned for six Lucknow classes. U-Net and DeepLabV3+ use ImageNet-pretrained encoders. Training uses AdamW, cosine learning-rate scheduling, multi-class cross entropy, and augmentation including flips, rotations, scale/shift, brightness/contrast, hue/saturation, and Gaussian noise. Validation is spatially independent wherever possible to reduce overoptimistic accuracy caused by neighboring tiles.
+
+\section{Results and Discussion}
+The expected outputs include building segmentation maps, road segmentation maps, water body maps, vegetation maps, urban growth maps, change detection maps, and development hotspot maps. Quantitative results are reported through class-wise IoU, precision, recall, F1 score, mIoU, pixel accuracy, and confusion matrices. Statistical tables summarize class area in hectares for each date and transition areas between dates.
+
+SegFormer-B5 is expected to perform strongly in complex urban scenes because transformer attention helps separate roads, rooftops, vegetation patches, and bare construction land. U-Net may preserve sharper boundaries but can confuse spectrally similar classes. DeepLabV3+ provides a strong CNN baseline for multi-scale context. Mask2Former is expected to be competitive when trained with sufficient data and compute.
+
+\section{LUCKNOW-URBAN-AI Framework}
+LUCKNOW-URBAN-AI integrates SegFormer-B5, a change detection network layer, GIS analysis, urban growth prediction, and smart city development monitoring. Unlike traditional GIS-only studies, it automatically extracts pixel-level urban classes, produces repeatable multi-temporal outputs, quantifies model reliability, exports GIS-compatible rasters, and generates planning indicators such as vegetation loss, water shrinkage, road expansion, and hotspot maps.
+
+\section{Conclusion}
+This study presents a complete deep learning and GIS framework for urban growth and LULC change detection in Lucknow. The system converts high-resolution satellite imagery into segmentation maps, geospatial rasters, class-wise area statistics, change maps, and publication-quality figures. With high-quality annotations and careful validation, the proposed approach can provide accurate and reproducible evidence for urban planning, environmental monitoring, and smart city governance.
+
+\section{Future Work}
+Future work will incorporate multispectral bands, SAR data, LiDAR-derived height cues, uncertainty estimation, temporal transformer models, field validation, and predictive urban growth simulation. Integration with ward-level socioeconomic indicators and planning zones can further support policy-oriented urban analytics.
+
+\begin{thebibliography}{00}
+\bibitem{segformer} E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez, and P. Luo, ``SegFormer: Simple and Efficient Design for Semantic Segmentation with Transformers,'' in \textit{NeurIPS}, 2021.
+\bibitem{unet} O. Ronneberger, P. Fischer, and T. Brox, ``U-Net: Convolutional Networks for Biomedical Image Segmentation,'' in \textit{MICCAI}, 2015.
+\bibitem{deeplab} L.-C. Chen, Y. Zhu, G. Papandreou, F. Schroff, and H. Adam, ``Encoder-Decoder with Atrous Separable Convolution for Semantic Image Segmentation,'' in \textit{ECCV}, 2018.
+\bibitem{mask2former} B. Cheng, I. Misra, A. G. Schwing, A. Kirillov, and R. Girdhar, ``Masked-attention Mask Transformer for Universal Image Segmentation,'' in \textit{CVPR}, 2022.
+\bibitem{remote_sensing_dl} X. X. Zhu et al., ``Deep Learning in Remote Sensing: A Comprehensive Review and List of Resources,'' \textit{IEEE Geoscience and Remote Sensing Magazine}, 2017.
+\bibitem{kumar2016aligarh} V. Kumar and V. K. S. Rathore, ``Urban Spatial Growth and Landuse Change Detection Analysis of Aligarh City, Uttar Pradesh, India Using High Resolution Remote Sensing Data, Geographical Information System (GIS) and Global Positioning System (GPS) Techniques,'' \textit{International Journal of Engineering Technologies and Management Research}, vol. 3, no. 9, pp. 1--11, 2016, doi: 10.29121/ijetmr.v3.i9.2016.582.
+\end{thebibliography}
+
+\end{document}

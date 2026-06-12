@@ -1,0 +1,17 @@
+name: amitchauhanai
+channels:
+  - defaults
+dependencies:
+  - python=3.9
+  - pip
+  - pip:
+    - transformers
+    - datasets
+    - torch
+    - torchvision
+    - segmentation-models-pytorch
+    - opencv-python
+    - albumentations
+    - rasterio
+    - tqdm
+    - matplotlib

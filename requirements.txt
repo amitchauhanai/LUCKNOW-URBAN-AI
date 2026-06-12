@@ -1,0 +1,14 @@
+transformers
+datasets
+torch
+torchvision
+segmentation-models-pytorch
+opencv-python
+albumentations
+rasterio
+tqdm
+matplotlib
+pandas
+plotly
+seaborn
+pypdf

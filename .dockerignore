@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pth
+*.pt
+env/
+venv/
+.env
+dataset/
+experiments/
+outputs/
+.git/
